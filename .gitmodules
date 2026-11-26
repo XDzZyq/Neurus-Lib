@@ -39,3 +39,7 @@
 	path = src/json
 	url = https://github.com/nlohmann/json.git
 	shallow = true
+[submodule "src/qtnodes"]
+	path = src/qtnodes
+	url = https://github.com/paceholder/nodeeditor.git
+	shallow = true

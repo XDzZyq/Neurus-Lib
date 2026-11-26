@@ -3,9 +3,12 @@
 This repository is the dependency root for Neurus. All third-party sources are
 pinned as submodules under `src/`; there are no other source trees here.
 
+Neurus GUI builds compile QtNodes from `src/qtnodes` with the application's Qt
+toolchain. Headless builds skip this dependency.
+
 ## Prebuilt libraries
 
-Consumer projects do not build these dependencies from source. Run
+To obtain the prebuilt shaderc and docking libraries, run
 
 ```
 python scripts/fetch_prebuilt.py

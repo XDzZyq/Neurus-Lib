@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds shaderc & qtadvanceddocking from source on Windows.
+    Builds shaderc, qtadvanceddocking & QtNodes from source on Windows.
 
 .DESCRIPTION
     Builds the precompiled libraries for Windows x64 and packages them into the
@@ -9,7 +9,7 @@
     Neurus build consumes (prebuilt/windows/<name>/lib/...).
 
     The sources are the nested submodules under src/ (shaderc,
-    qtadvanceddocking): Neurus-Lib owns both the sources and the C++ standard
+    qtadvanceddocking, qtnodes): Neurus-Lib owns both the sources and the C++ standard
     the archives must be built with.
 
     Output:
@@ -18,6 +18,7 @@
       prebuilt/windows/qtadvanceddocking/lib/qtadvanceddocking-qt6_static.lib
       prebuilt/windows/qtadvanceddocking/lib/qtadvanceddocking-qt6d_static.lib
       prebuilt/windows/qtadvanceddocking/build_info.txt
+      prebuilt/windows/qtnodes/{include,lib,build_info.txt}
 
     Uses CMake's default generator (Visual Studio on a standard Windows dev
     install), so no Developer Command Prompt is required. Qt must be
@@ -136,6 +137,10 @@ if ($Clean) {
         Step "Cleaning previous build artifacts"
         $CleanDirs = @(
             (Join-Path $ProjectRoot 'build\_shaderc_windows'),
+            (Join-Path $ProjectRoot 'build\_qtnodes_windows_release'),
+            (Join-Path $ProjectRoot 'build\_qtnodes_windows_debug'),
+            (Join-Path $ProjectRoot 'build\_qtnodes_smoke_windows_release'),
+            (Join-Path $ProjectRoot 'build\_qtnodes_smoke_windows_debug'),
             (Join-Path $ProjectRoot 'build\_ads_windows_release'),
             (Join-Path $ProjectRoot 'build\_ads_windows_debug'),
             (Join-Path $ProjectRoot 'prebuilt\windows')
@@ -357,6 +362,14 @@ if ($ReleaseText -ne $DebugText) {
 Copy-Item $DebugStamp (Join-Path $AdsRootOut 'build_info.txt') -Force
 Ok "Stamp written to $(Join-Path $AdsRootOut 'build_info.txt')"
 Get-Content $ReleaseStamp | Where-Object { $_ -notmatch '^#' } | ForEach-Object { Write-Host "    $_" }
+
+# QtNodes has its own standalone entry point for QtNodes-only rebuilds.
+if (-not $AdsOnly) {
+    Step "Building and testing QtNodes (Release + Debug)"
+    Invoke-Checked -What "QtNodes build or smoke test failed" -Command {
+        python (Join-Path $ProjectRoot 'scripts\build_qtnodes.py')
+    }
+}
 
 # =============================
 #  Summary

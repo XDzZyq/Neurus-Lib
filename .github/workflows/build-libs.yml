@@ -1,7 +1,7 @@
 name: build-libs
 
-# Builds the prebuilt dependency archives (shaderc + stamped qtadvanceddocking)
-# from the pinned `src/` submodules on a two-leg matrix. Pushes to `main` build
+# Builds the prebuilt dependency archives (shaderc + stamped qtadvanceddocking + QtNodes)
+# from the pinned `src/` submodules on a three-leg matrix. Pushes to `main` build
 # and publish them as ONE GitHub release tagged `lib-<sha12>` — the tag
 # scripts/fetch_prebuilt.py derives from the built commit. Pull requests run the
 # same build and upload the archives as workflow artifacts, but never publish a
@@ -24,8 +24,8 @@ jobs:
     name: build (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
     strategy:
-      # Both legs take minutes and their logs matter, so one leg failing must
-      # not cancel the other. The release job is skipped unless both succeed.
+      # Build legs take minutes and their logs matter, so one leg failing must
+      # not cancel the other. The release job is skipped unless all succeed.
       fail-fast: false
       matrix:
         include:
@@ -50,7 +50,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      # Qt is only needed by the qtadvanceddocking legs; Linux links no Qt.
+      # Qt is needed by the ADS and QtNodes desktop builds; Linux links no Qt.
       - name: Install Qt 6.11.1
         if: matrix.platform != 'linux'
         uses: jurplel/install-qt-action@v4
@@ -77,6 +77,9 @@ jobs:
           sudo apt-get install -y cmake ninja-build
           bash ${{ matrix.script }}
 
+      - name: Test dependency tooling
+        run: python -m unittest discover -s scripts -p "test_*.py"
+
       # The platform directory is the archive root (`windows/…` inside the zip,
       # `macos/…` inside the tarball), so fetch_prebuilt.py can extract either
       # archive straight into prebuilt/.
@@ -95,10 +98,10 @@ jobs:
         shell: bash
         run: tar -czf ${{ matrix.archive }} -C prebuilt ${{ matrix.platform }}
 
-      # The archive feeds the release assets; the ADS stamp feeds the manifest
+      # The archive feeds the release assets; the Qt stamps feed the manifest
       # the release job generates. Both paths sit under the workspace root, so
       # the artifact carries them at exactly these relative paths.
-      - name: Upload archive + ADS stamp
+      - name: Upload archive + Qt compatibility stamps
         if: matrix.platform != 'linux'
         uses: actions/upload-artifact@v4
         with:
@@ -106,6 +109,7 @@ jobs:
           path: |
             ${{ matrix.archive }}
             prebuilt/${{ matrix.platform }}/qtadvanceddocking/build_info.txt
+            prebuilt/${{ matrix.platform }}/qtnodes/build_info.txt
           if-no-files-found: error
 
       # Linux ships no ADS archive, so there is no stamp to carry.
@@ -186,7 +190,7 @@ jobs:
           tag_name: ${{ steps.tag.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: ${{ steps.tag.outputs.tag }}
-          body: "Prebuilt shaderc + qtadvanceddocking for Neurus-Lib commit ${{ github.sha }} (Windows x64, macOS arm64, Linux x64 headless - shaderc only)."
+          body: "Prebuilt shaderc + qtadvanceddocking + QtNodes for Neurus-Lib commit ${{ github.sha }} (Windows x64, macOS arm64, Linux x64 headless - shaderc only)."
           fail_on_unmatched_files: true
           files: |
             release/windows-x64.zip

@@ -2,13 +2,13 @@
 set -euo pipefail
 
 # ============================================================================
-# build_prebuilt_macos.sh - Build shaderc & qtadvanceddocking from source on macOS
+# build_prebuilt_macos.sh - Build shaderc, qtadvanceddocking & QtNodes from source on macOS
 #
 # Builds the precompiled libraries for Apple Silicon (arm64) and packages them
 # into the prebuilt/macos/ layout that this repo's release workflow publishes
 # and the Neurus build consumes (prebuilt/macos/<name>/lib/…).
 #
-# The sources are the nested submodules under src/ (shaderc, qtadvanceddocking):
+# The sources are the nested submodules under src/ (shaderc, qtadvanceddocking, qtnodes):
 # Neurus-Lib owns both the sources and the C++ standard the archives must be
 # built with.
 #
@@ -93,6 +93,10 @@ if [[ ${CLEAN} -eq 1 ]]; then
         step "Cleaning previous build artifacts"
         CLEAN_DIRS=(
             "${PROJECT_ROOT}/build/_shaderc_macos"
+            "${PROJECT_ROOT}/build/_qtnodes_macos_release"
+            "${PROJECT_ROOT}/build/_qtnodes_macos_debug"
+            "${PROJECT_ROOT}/build/_qtnodes_smoke_macos_release"
+            "${PROJECT_ROOT}/build/_qtnodes_smoke_macos_debug"
             "${PROJECT_ROOT}/build/_ads_macos_release"
             "${PROJECT_ROOT}/build/_ads_macos_debug"
             "${PROJECT_ROOT}/prebuilt/macos"
@@ -326,6 +330,12 @@ cp "${ADS_DEBUG_BUILD}/build_info.txt" "${ADS_ROOT_OUT}/build_info.txt" \
 || fail "Failed to write ${ADS_ROOT_OUT}/build_info.txt"
 ok "Stamp written to prebuilt/macos/qtadvanceddocking/build_info.txt"
 grep -v '^#' "${ADS_ROOT_OUT}/build_info.txt" | sed 's/^/    /'
+
+# QtNodes has its own standalone entry point for QtNodes-only rebuilds.
+if [[ ${ADS_ONLY} -eq 0 ]]; then
+    step "Building and testing QtNodes (Release + Debug)"
+    python3 "${PROJECT_ROOT}/scripts/build_qtnodes.py"
+fi
 
 # =============================
 #  Summary

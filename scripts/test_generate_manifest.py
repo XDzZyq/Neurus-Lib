@@ -12,7 +12,7 @@ cases here pin the properties that are easy to break and expensive to notice:
   stamp lacking a required compatibility key fails the job instead of
   publishing a manifest the consumer cannot trust.
 - **The manifest shape is the contract.** Exactly `tag`, `built_from_commit`,
-  `platform`, `sources`, `ads_stamp`; the commit is stored verbatim (the full
+  `platform`, `sources`, `ads_stamp`, `qtnodes_stamp`; the commit is stored verbatim (the full
   40-hex SHA); the file is indented, key-sorted JSON ending in a newline.
 
 No network access and no third-party dependencies: the pure helpers run
@@ -140,31 +140,62 @@ class CollectAdsStampsTest(TempDirTestCase):
         self.assertIn("missing cxx_standard", str(raised.exception))
 
 
+class CollectQtNodesStampsTest(TempDirTestCase):
+    def _write_stamp(self, platform, text):
+        path = self.tmp_path / platform / "prebuilt" / platform / "qtnodes" / "build_info.txt"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def test_desktop_stamps_without_ads_version(self):
+        for platform in ("windows", "macos"):
+            self._write_stamp(platform, GOOD_STAMP.replace("ads_version=4.5.0\n", ""))
+        stamps = gm.collect_qtnodes_stamps(self.tmp_path)
+        self.assertEqual(set(stamps), {"windows", "macos"})
+        self.assertEqual(stamps["windows"]["cxx_standard"], "20")
+        self.assertNotIn("ads_version", stamps["macos"])
+
+    def test_missing_stamp_rejected(self):
+        self._write_stamp("windows", GOOD_STAMP)
+        with self.assertRaisesRegex(SystemExit, "missing QtNodes stamp for macos"):
+            gm.collect_qtnodes_stamps(self.tmp_path)
+
+    def test_missing_or_empty_compatibility_field_rejected(self):
+        for key in ("qt_version", "cxx_standard", "compiler"):
+            for replacement in ("", key + "=\n"):
+                with self.subTest(key=key, replacement=replacement):
+                    text = "".join(replacement if line.startswith(key + "=") else line
+                                   for line in GOOD_STAMP.splitlines(keepends=True))
+                    self._write_stamp("windows", text)
+                    with self.assertRaisesRegex(SystemExit, "missing " + key):
+                        gm.collect_qtnodes_stamps(self.tmp_path)
+
+
 class BuildManifestTest(unittest.TestCase):
     def test_exact_keys_and_values(self):
         sources = {"src/shaderc": "1" * 40}
         stamps = {"windows": {"qt_version": "6.11.1"}, "macos": {}}
-        manifest = gm.build_manifest("lib-f837ed6ff0c2", SHA, sources, stamps)
+        manifest = gm.build_manifest("lib-f837ed6ff0c2", SHA, sources, stamps, stamps)
         self.assertEqual(
             manifest,
             {
                 "tag": "lib-f837ed6ff0c2",
                 "built_from_commit": SHA,
-                "platform": ["windows", "macos"],
+                "platform": ["windows", "macos", "linux"],
                 "sources": sources,
                 "ads_stamp": stamps,
+                "qtnodes_stamp": stamps,
             },
         )
         self.assertEqual(
             set(manifest),
-            {"tag", "built_from_commit", "platform", "sources", "ads_stamp"},
+            {"tag", "built_from_commit", "platform", "sources", "ads_stamp", "qtnodes_stamp"},
         )
 
 
 class WriteManifestTest(TempDirTestCase):
     def test_round_trips_with_trailing_newline(self):
         manifest = gm.build_manifest(
-            "lib-f837ed6ff0c2", SHA, {"src/shaderc": "2" * 40}, {"windows": {}}
+            "lib-f837ed6ff0c2", SHA, {"src/shaderc": "2" * 40}, {"windows": {}}, {"windows": {}}
         )
         out = self.tmp_path / "manifest.json"
         gm.write_manifest(manifest, out)
@@ -186,6 +217,12 @@ class MainTest(TempDirTestCase):
                 encoding="utf-8",
             )
 
+            qtnodes_path = path.parent.parent / "qtnodes" / "build_info.txt"
+            qtnodes_path.parent.mkdir(parents=True, exist_ok=True)
+            qtnodes_path.write_text(
+                GOOD_STAMP.replace("ads_version=4.5.0\n", ""), encoding="utf-8"
+            )
+
     def test_main_writes_manifest_with_mocked_sources(self):
         artifacts = self.tmp_path / "artifacts"
         self._write_stamps(artifacts)
@@ -204,6 +241,8 @@ class MainTest(TempDirTestCase):
         self.assertEqual(manifest["tag"], "lib-f837ed6ff0c2")
         self.assertEqual(manifest["built_from_commit"], SHA)
         self.assertEqual(manifest["sources"], {"src/shaderc": "3" * 40})
+        self.assertEqual(set(manifest["qtnodes_stamp"]), {"windows", "macos"})
+        self.assertEqual(manifest["qtnodes_stamp"]["macos"]["cxx_standard"], "20")
         self.assertEqual(set(manifest["ads_stamp"]), {"windows", "macos"})
         self.assertEqual(manifest["ads_stamp"]["macos"]["qt_version"], "6.11.1")
 

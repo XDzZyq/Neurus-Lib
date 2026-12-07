@@ -1,0 +1,25 @@
+[package]
+name = "neurus_glsl_lang"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+glsl-lang = { path = "../../src/glsl-lang/lang", version = "=0.8.1", features = ["serde", "lexer-full", "parser-expr", "parser-statement"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+panic = "unwind"
+
+# Use the entire pinned upstream workspace, not registry copies of sibling crates.
+[patch.crates-io]
+glsl-lang-pp = { path = "../../src/glsl-lang/lang-pp" }
+glsl-lang-lexer = { path = "../../src/glsl-lang/lang-lexer" }
+glsl-lang-types = { path = "../../src/glsl-lang/lang-types" }
+lang-util = { path = "../../src/glsl-lang/lang-util" }
+lang-util-derive = { path = "../../src/glsl-lang/lang-util-derive" }

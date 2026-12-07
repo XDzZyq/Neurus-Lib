@@ -1,6 +1,6 @@
 name: build-libs
 
-# Builds the prebuilt dependency archives (shaderc + stamped qtadvanceddocking + QtNodes)
+# Builds the prebuilt dependency archives (shaderc + glsl-lang + stamped qtadvanceddocking + QtNodes)
 # from the pinned `src/` submodules on a three-leg matrix. Pushes to `main` build
 # and publish them as ONE GitHub release tagged `lib-<sha12>` — the tag
 # scripts/fetch_prebuilt.py derives from the built commit. Pull requests run the
@@ -38,7 +38,7 @@ jobs:
             script: scripts/build_prebuilt_macos.sh
             archive: macos-arm64.tar.gz
           # Ubuntu 22.04 is the oldest image we support, so its glibc is the
-          # floor for the shaderc we ship. Linux is headless: shaderc only.
+          # floor for the shaderc we ship. Linux is headless: shaderc and glsl-lang only.
           - os: ubuntu-22.04
             platform: linux
             script: scripts/build_prebuilt_linux.sh
@@ -49,6 +49,9 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
+
+      - name: Install Rust for glsl-lang
+        uses: dtolnay/rust-toolchain@stable
 
       # Qt is needed by the ADS and QtNodes desktop builds; Linux links no Qt.
       - name: Install Qt 6.11.1
@@ -190,7 +193,7 @@ jobs:
           tag_name: ${{ steps.tag.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: ${{ steps.tag.outputs.tag }}
-          body: "Prebuilt shaderc + qtadvanceddocking + QtNodes for Neurus-Lib commit ${{ github.sha }} (Windows x64, macOS arm64, Linux x64 headless - shaderc only)."
+          body: "Prebuilt shaderc + glsl-lang + qtadvanceddocking + QtNodes for Neurus-Lib commit ${{ github.sha }} (Windows x64, macOS arm64, Linux x64 headless - shaderc and glsl-lang)."
           fail_on_unmatched_files: true
           files: |
             release/windows-x64.zip

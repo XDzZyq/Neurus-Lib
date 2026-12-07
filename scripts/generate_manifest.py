@@ -37,7 +37,7 @@ from pathlib import Path
 PLATFORMS = ("windows", "macos", "linux")
 
 # The platforms that ship a qtadvanceddocking archive. Linux is headless: its
-# build has no Qt, so it publishes shaderc only and has no ADS stamp to collect.
+# build has no Qt, so it publishes shaderc and glsl-lang and has no ADS stamp to collect.
 ADS_PLATFORMS = ("windows", "macos")
 
 # The ADS compatibility keys every build_info.txt stamp must carry: the

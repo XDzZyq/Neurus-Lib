@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ============================================================================
-# build_prebuilt_macos.sh - Build shaderc, qtadvanceddocking & QtNodes from source on macOS
+# build_prebuilt_macos.sh - Build shaderc, glsl-lang, qtadvanceddocking & QtNodes from source on macOS
 #
 # Builds the precompiled libraries for Apple Silicon (arm64) and packages them
 # into the prebuilt/macos/ layout that this repo's release workflow publishes
@@ -335,6 +335,11 @@ grep -v '^#' "${ADS_ROOT_OUT}/build_info.txt" | sed 's/^/    /'
 if [[ ${ADS_ONLY} -eq 0 ]]; then
     step "Building and testing QtNodes (Release + Debug)"
     python3 "${PROJECT_ROOT}/scripts/build_qtnodes.py"
+fi
+
+if [[ ${ADS_ONLY} -eq 0 ]]; then
+    step "Building and testing glsl-lang C ABI archive"
+    python3 "${PROJECT_ROOT}/scripts/build_glsl_lang.py"
 fi
 
 # =============================

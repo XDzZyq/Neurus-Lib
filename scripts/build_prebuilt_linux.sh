@@ -2,12 +2,12 @@
 set -euo pipefail
 
 # ============================================================================
-# build_prebuilt_linux.sh - Build shaderc from source on Linux x64
+# build_prebuilt_linux.sh - Build shaderc and glsl-lang on Linux x64
 #
 # Produces the prebuilt/linux/ layout this repo's release workflow publishes and
 # the Neurus build consumes (prebuilt/linux/<name>/lib/...).
 #
-# Only shaderc is built here. qtadvanceddocking is a Qt library and the Linux
+# shaderc and glsl-lang are built here. qtadvanceddocking is a Qt library and the Linux
 # Neurus build is headless (NEURUS_BUILD_UI=OFF), so no Linux build links it;
 # shipping a Qt archive for a platform with no Qt toolchain would only be dead
 # weight in the release.
@@ -153,6 +153,9 @@ step "shaderc: Writing build stamp"
 ok "build stamp written"
 
 echo ""
+step "Building and testing glsl-lang C ABI archive"
+python3 "${PROJECT_ROOT}/scripts/build_glsl_lang.py"
+
 echo -e "${GREEN}${BOLD}Linux prebuilt complete${NC}"
 echo "  shaderc: ${SHADERC_OUT}"
 echo ""

@@ -43,3 +43,7 @@
 	path = src/qtnodes
 	url = https://github.com/paceholder/nodeeditor.git
 	shallow = true
+[submodule "src/glsl-lang"]
+	path = src/glsl-lang
+	url = https://github.com/alixinne/glsl-lang.git
+	shallow = true

@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds shaderc, qtadvanceddocking & QtNodes from source on Windows.
+    Builds shaderc, glsl-lang, qtadvanceddocking & QtNodes from source on Windows.
 
 .DESCRIPTION
     Builds the precompiled libraries for Windows x64 and packages them into the
@@ -368,6 +368,13 @@ if (-not $AdsOnly) {
     Step "Building and testing QtNodes (Release + Debug)"
     Invoke-Checked -What "QtNodes build or smoke test failed" -Command {
         python (Join-Path $ProjectRoot 'scripts\build_qtnodes.py')
+    }
+}
+
+if (-not $AdsOnly) {
+    Step "Building and testing glsl-lang C ABI archive"
+    Invoke-Checked -What "glsl-lang build or smoke test failed" -Command {
+        python (Join-Path $ProjectRoot 'scripts\build_glsl_lang.py')
     }
 }
 

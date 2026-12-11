@@ -47,3 +47,6 @@
 	path = src/glsl-lang
 	url = https://github.com/alixinne/glsl-lang.git
 	shallow = true
+[submodule "src/Neurus-Bridge"]
+	path = src/Neurus-Bridge
+	url = https://github.com/XDzZyq/Neurus-Bridge.git

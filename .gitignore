@@ -1,5 +1,4 @@
 /prebuilt/
-.venv/
 
 /build/
 __pycache__/
